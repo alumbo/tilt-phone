@@ -6,7 +6,7 @@ A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real 
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="./preview.png">
-  <img src="./demo.gif" width="600" alt="A 3D phone showing a list of trails turns to follow the mouse cursor">
+  <img src="./demo.gif" width="480" alt="A 3D phone showing a list of trails turns to follow the mouse cursor">
 </picture>
 
 ```html
