@@ -5,8 +5,8 @@ A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real 
 **[Try the demo](https://alumbo.github.io/tilt-phone/)**
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="./preview.png">
-  <img src="./demo.gif" width="480" alt="A 3D phone showing a list of trails turns to follow the mouse cursor">
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/alumbo/tilt-phone/main/preview.png">
+  <img src="https://raw.githubusercontent.com/alumbo/tilt-phone/main/demo.gif" width="480" alt="A 3D phone showing a list of trails turns to follow the mouse cursor">
 </picture>
 
 ```html
@@ -22,13 +22,11 @@ A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real 
 
 ## Install
 
-It is not on npm yet. Install it from GitHub:
-
 ```bash
-npm install github:alumbo/tilt-phone
+npm install tilt-phone
 ```
 
-Or copy [`tilt-phone.js`](./tilt-phone.js) into your project and load it:
+Or copy [`tilt-phone.js`](https://github.com/alumbo/tilt-phone/blob/main/tilt-phone.js) into your project and load it:
 
 ```html
 <script type="module" src="/tilt-phone.js"></script>
@@ -104,7 +102,7 @@ Set these CSS properties on the element, or on any parent.
 | Attribute | Default | |
 | --- | --- | --- |
 | `time` | visitor's clock | Fixed time, such as `9:41`. `time=""` shows none. |
-| `locale` | page language | Locale of the clock |
+| `locale` | page language, else the browser's | Locale of the clock: `20:12` in French, `8:12` in US English |
 | `no-status-bar` | off | Removes the clock and the camera cutout: the content fills the screen |
 
 ## Good to know
