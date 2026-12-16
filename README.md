@@ -4,7 +4,10 @@ A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real 
 
 **[Try the demo](https://alumbo.github.io/tilt-phone/)**
 
-![The demo page: a tilted 3D phone showing a list of trails](./preview.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./preview.png">
+  <img src="./demo.gif" width="600" alt="A 3D phone showing a list of trails turns to follow the mouse cursor">
+</picture>
 
 ```html
 <tilt-phone>
