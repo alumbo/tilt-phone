@@ -1,0 +1,21 @@
+{
+  "name": "tilt-phone",
+  "version": "0.1.0",
+  "description": "A 3D phone mockup in pure CSS that holds live HTML. Zero-dependency web component for plain HTML, React, Vue and Svelte.",
+  "type": "module",
+  "main": "./tilt-phone.js",
+  "types": "./tilt-phone.d.ts",
+  "exports": {
+    ".": { "types": "./tilt-phone.d.ts", "default": "./tilt-phone.js" },
+    "./react": { "types": "./react.d.ts", "default": "./tilt-phone.js" }
+  },
+  "files": ["tilt-phone.js", "tilt-phone.d.ts", "react.d.ts"],
+  "sideEffects": true,
+  "scripts": {
+    "start": "npx --yes serve .",
+    "test": "node --test"
+  },
+  "keywords": ["phone", "mockup", "device-frame", "3d", "css", "web-component", "custom-element", "landing-page", "react", "vue", "svelte"],
+  "repository": { "type": "git", "url": "git+https://github.com/alumbo/tilt-phone.git" },
+  "license": "MIT"
+}

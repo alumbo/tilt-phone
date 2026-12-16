@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tilt-phone</title>
+<meta name="description" content="A 3D phone mockup in pure CSS that holds live HTML.">
+<script type="module" src="./tilt-phone.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f4f4f2; color: #1c1c1e; font: 16px/1.5 system-ui, sans-serif; overflow-x: clip; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4rem; width: 100%; max-width: 960px; padding: 3rem 2.5rem; }
+  h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.5rem); line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+  .page > div > p { max-width: 42ch; color: #5c5c61; }
+  form { display: grid; gap: .6rem; max-width: 320px; margin-top: 2rem; font-size: .875rem; }
+  form label { display: grid; grid-template-columns: 5rem 1fr; align-items: center; gap: 1rem; }
+  a { color: inherit; }
+  tilt-phone:not(:defined) { visibility: hidden; }
+  tilt-phone { --phone-screen: #fbfaf7; }
+  .app { padding: 4px 16px 24px; font-size: 12px; }
+  .app h2 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.02em; }
+  .app button { display: flex; align-items: center; gap: 10px; width: 100%; margin-bottom: 8px; padding: 10px; border: 0; border-radius: 14px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / .07); }
+  .app button::before { content: ""; width: 36px; height: 36px; border-radius: 10px; background: var(--c); }
+  .app button[aria-pressed=true] { background: #1c1c1e; color: #fff; }
+  .app small { display: block; opacity: .6; }
+  @media (max-width: 720px) { .page { grid-template-columns: 1fr; justify-items: center; } }
+</style>
+</head>
+<body>
+<main class="page">
+  <div>
+    <h1>A 3D phone that holds live HTML.</h1>
+    <p>No image, no WebGL, no dependency. Move the mouse, drag the screen, press a row.</p>
+    <p><a href="https://github.com/alumbo/tilt-phone">Read the docs on GitHub</a></p>
+    <form>
+      <label>Width <input type="range" min="180" max="340" value="268" data-var="--phone-width" data-unit="px"></label>
+      <label>Turn <input type="range" min="-45" max="45" value="-27" data-var="--phone-rotate-y" data-unit="deg"></label>
+      <label>Lean <input type="range" min="-15" max="15" value="4" data-var="--phone-rotate-z" data-unit="deg"></label>
+      <label>Body <input type="color" value="#1c1c1e" data-var="--phone-ink"></label>
+      <label>Metal <input type="color" value="#ffffff" data-var="--phone-metal"></label>
+    </form>
+  </div>
+  <tilt-phone role="group" aria-label="Demo app">
+    <div class="app">
+      <h2>Trails</h2>
+      <button style="--c:#8fb996"><span>Pine Ridge<small>8.2 km, easy</small></span></button>
+      <button style="--c:#e9c46a"><span>Amber Valley<small>12.5 km, moderate</small></span></button>
+      <button style="--c:#6d9dc5"><span>Lake Loop<small>5.1 km, easy</small></span></button>
+      <button style="--c:#d98c5f"><span>Red Canyon<small>16 km, hard</small></span></button>
+      <button style="--c:#a69cc9"><span>Heather Moor<small>9.4 km, moderate</small></span></button>
+      <button style="--c:#5f7f73"><span>Old Forest<small>7.7 km, easy</small></span></button>
+      <button style="--c:#c9ada1"><span>Chalk Cliffs<small>11 km, moderate</small></span></button>
+      <button style="--c:#7aa5a0"><span>North Pass<small>21 km, hard</small></span></button>
+      <button style="--c:#dfb58c"><span>Dune Walk<small>4.3 km, easy</small></span></button>
+    </div>
+  </tilt-phone>
+</main>
+<script>
+  const phone = document.querySelector('tilt-phone')
+  document.querySelector('form').addEventListener('input', ({ target }) => {
+    phone.style.setProperty(target.dataset.var, target.value + (target.dataset.unit ?? ''))
+  })
+  phone.addEventListener('click', ({ target }) => {
+    const row = target.closest('button')
+    row?.setAttribute('aria-pressed', row.getAttribute('aria-pressed') !== 'true')
+  })
+</script>
+</body>
+</html>
