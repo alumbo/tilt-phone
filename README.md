@@ -2,6 +2,8 @@
 
 A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real buttons, real text, real scrolling.
 
+**[Try the demo](https://alumbo.github.io/tilt-phone/)**
+
 ![The demo page: a tilted 3D phone showing a list of trails](./preview.png)
 
 ```html
