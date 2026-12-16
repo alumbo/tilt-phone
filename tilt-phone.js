@@ -108,6 +108,7 @@ const TEMPLATE = `
     transform: translateX(-50%);
     background: #000;
   }
+  :host([no-status-bar]) .status { display: none; }
   .content {
     flex: 1;
     min-height: 0;

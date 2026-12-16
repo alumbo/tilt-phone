@@ -10,10 +10,12 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'tilt-phone': DetailedHTMLProps<HTMLAttributes<TiltPhone>, TiltPhone> & {
-        /** Fixed status bar time, such as "9:41". Defaults to the visitor's clock. */
+        /** Fixed status bar time, such as "9:41", or "" for none. Defaults to the visitor's clock. */
         time?: string
         /** Locale of the clock. Defaults to the page language. */
         locale?: string
+        /** Removes the clock and the camera cutout: the content fills the screen. */
+        'no-status-bar'?: boolean
       }
     }
   }

@@ -100,8 +100,9 @@ Set these CSS properties on the element, or on any parent.
 
 | Attribute | Default | |
 | --- | --- | --- |
-| `time` | visitor's clock | Fixed time, such as `9:41` |
+| `time` | visitor's clock | Fixed time, such as `9:41`. `time=""` shows none. |
 | `locale` | page language | Locale of the clock |
+| `no-status-bar` | off | Removes the clock and the camera cutout: the content fills the screen |
 
 ## Good to know
 
