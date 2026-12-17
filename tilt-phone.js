@@ -149,6 +149,11 @@ const TEMPLATE = `
 </div>`
 
 const DRAG_THRESHOLD = 5
+
+// Test DOMs such as jsdom have no layout and no media queries: there the phone
+// renders and holds still instead of throwing.
+const NO_MATCH = { matches: false, addEventListener() {} }
+const media = (view, query) => view.matchMedia?.(query) ?? NO_MATCH
 // Degrees of device tilt, away from how it is held, for a full swing.
 const GYRO_RANGE = 20
 // Share of the gap to the current pose the rest position closes per reading,
@@ -158,20 +163,20 @@ const GYRO_RECENTER = 0.01
 /** Follows the device's tilt, on phones and tablets that report it without
  *  asking. iOS asks the visitor for permission first, which a decoration is not
  *  worth, so there it stays still. */
-function followDeviceTilt(onTilt, signal) {
-  const Orientation = globalThis.DeviceOrientationEvent
+function followDeviceTilt(view, onTilt, signal) {
+  const Orientation = view.DeviceOrientationEvent
   if (!Orientation || typeof Orientation.requestPermission === 'function') return
 
   let rest = null
   let frame = 0
   let latest = [0, 0]
-  addEventListener(
+  view.addEventListener(
     'deviceorientation',
     ({ beta, gamma }) => {
       // Desktops with no sensor fire one event with nulls.
       if (beta === null || gamma === null) return
       // Tilt along the screen's own axes, whichever way it is turned.
-      const angle = screen.orientation?.angle ?? 0
+      const angle = view.screen?.orientation?.angle ?? 0
       const [x, y] =
         angle === 90 ? [beta, -gamma]
         : angle === 180 ? [-gamma, -beta]
@@ -183,14 +188,14 @@ function followDeviceTilt(onTilt, signal) {
       const clamp = (value) => Math.max(-1, Math.min(1, value / GYRO_RANGE))
       latest = [clamp(x - rest[0]), clamp(y - rest[1])]
       // At most once a frame; the CSS transition smooths the rest.
-      frame ||= requestAnimationFrame(() => {
+      frame ||= view.requestAnimationFrame(() => {
         frame = 0
         onTilt(...latest)
       })
     },
     { signal },
   )
-  signal.addEventListener('abort', () => cancelAnimationFrame(frame))
+  signal.addEventListener('abort', () => view.cancelAnimationFrame(frame))
 }
 
 /** The time as a phone status bar shows it: locale hour cycle, no AM/PM. */
@@ -205,6 +210,7 @@ function clock(locale) {
 
 /** Lets a mouse drag the screen like a finger would. Touch scrolls natively. */
 function dragToScroll(node, signal) {
+  const view = node.ownerDocument.defaultView
   node.addEventListener('dragstart', (event) => event.preventDefault(), { signal })
   node.addEventListener(
     'pointerdown',
@@ -212,8 +218,8 @@ function dragToScroll(node, signal) {
       if (down.pointerType !== 'mouse' || down.button !== 0) return
       if (down.target.closest('input, textarea, select, [contenteditable]')) return
       const top = node.scrollTop
-      const drag = new AbortController()
-      const options = { signal: AbortSignal.any([drag.signal, signal]) }
+      const drag = new view.AbortController()
+      const options = { signal: view.AbortSignal.any([drag.signal, signal]) }
 
       const onMove = (move) => {
         const distance = move.clientY - down.clientY
@@ -238,9 +244,9 @@ function dragToScroll(node, signal) {
         node.addEventListener('click', swallow, { capture: true, once: true })
         setTimeout(() => node.removeEventListener('click', swallow, true))
       }
-      window.addEventListener('pointermove', onMove, options)
-      window.addEventListener('pointerup', onEnd, options)
-      window.addEventListener('pointercancel', onEnd, options)
+      view.addEventListener('pointermove', onMove, options)
+      view.addEventListener('pointerup', onEnd, options)
+      view.addEventListener('pointercancel', onEnd, options)
     },
     { signal },
   )
@@ -259,12 +265,15 @@ export class TiltPhone extends Base {
   }
 
   connectedCallback() {
-    this.#connection = new AbortController()
+    // Everything comes from the element's own window, so a test DOM such as
+    // jsdom never mixes its objects with Node's.
+    const view = this.ownerDocument.defaultView ?? globalThis
+    this.#connection = new view.AbortController()
     const { signal } = this.#connection
     const content = this.shadowRoot.querySelector('.content')
 
     this.#renderTime()
-    const timer = setInterval(() => this.#renderTime(), 1000)
+    const timer = view.setInterval(() => this.#renderTime(), 1000)
 
     // Only a screen that overflows takes a tab stop and the grab cursor.
     const measure = () => {
@@ -273,8 +282,10 @@ export class TiltPhone extends Base {
       if (scrolls) content.tabIndex = 0
       else content.removeAttribute('tabindex')
     }
-    const resize = new ResizeObserver(measure)
+    const resize = view.ResizeObserver ? new view.ResizeObserver(measure) : null
     const observe = () => {
+      measure()
+      if (!resize) return
       resize.disconnect()
       resize.observe(content)
       for (const child of this.children) resize.observe(child)
@@ -286,27 +297,28 @@ export class TiltPhone extends Base {
 
     // A mouse tilts it, or a touch device's own tilt, never both. Off when the
     // visitor asked for reduced motion.
-    const calm = matchMedia('(prefers-reduced-motion: no-preference)')
-    const canTilt = matchMedia(
+    const calm = media(view, '(prefers-reduced-motion: no-preference)')
+    const canTilt = media(
+      view,
       '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     )
-    window.addEventListener(
+    view.addEventListener(
       'pointermove',
       (event) => {
         if (!canTilt.matches) return
-        this.#tilt((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1)
+        this.#tilt((event.clientX / view.innerWidth) * 2 - 1, (event.clientY / view.innerHeight) * 2 - 1)
       },
       { passive: true, signal },
     )
     canTilt.addEventListener('change', () => this.#tilt(0, 0), { signal })
-    followDeviceTilt((x, y) => {
+    followDeviceTilt(view, (x, y) => {
       if (calm.matches && !canTilt.matches) this.#tilt(x, y)
     }, signal)
     calm.addEventListener('change', () => this.#tilt(0, 0), { signal })
 
     signal.addEventListener('abort', () => {
-      clearInterval(timer)
-      resize.disconnect()
+      view.clearInterval(timer)
+      resize?.disconnect()
     })
   }
 
