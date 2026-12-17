@@ -17,7 +17,7 @@ A 3D phone for your landing page, in pure CSS. Its screen holds live HTML: real 
 
 - **One file, no dependency, no build.** A web component, so the same tag works in plain HTML, React, Vue and Svelte.
 - **Real depth.** The metal edge is stacked layers in 3D, so it widens and narrows as the phone turns. No image, no WebGL.
-- **Follows the cursor.** Off on touch screens and for visitors who asked for reduced motion.
+- **Follows the cursor, or the phone's own tilt.** On Android it leans as the visitor tilts their device, with no permission prompt. On iPhone it stays still, because iOS would ask for permission first. Off for visitors who asked for reduced motion.
 - **Scrolls like a phone.** Wheel, touch, keyboard, or click and drag.
 
 ## Install
@@ -91,7 +91,7 @@ Set these CSS properties on the element, or on any parent.
 | `--phone-rotate-x` | `10deg` | Resting tilt, up and down |
 | `--phone-rotate-y` | `-27deg` | Resting turn. Positive shows the left edge. |
 | `--phone-rotate-z` | `4deg` | Resting lean |
-| `--phone-tilt` | `1` | How far it follows the cursor. `0` keeps it still. |
+| `--phone-tilt` | `1` | How far it follows the cursor or the device's tilt. `0` keeps it still. |
 | `--phone-ink` | `#1c1c1e` | Bezel, and the tint of the edge |
 | `--phone-metal` | `white` | Base color of the edge |
 | `--phone-screen` | `white` | Screen background |

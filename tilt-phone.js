@@ -149,6 +149,49 @@ const TEMPLATE = `
 </div>`
 
 const DRAG_THRESHOLD = 5
+// Degrees of device tilt, away from how it is held, for a full swing.
+const GYRO_RANGE = 20
+// Share of the gap to the current pose the rest position closes per reading,
+// so a visitor who settles into a new grip sees the phone ease back to rest.
+const GYRO_RECENTER = 0.01
+
+/** Follows the device's tilt, on phones and tablets that report it without
+ *  asking. iOS asks the visitor for permission first, which a decoration is not
+ *  worth, so there it stays still. */
+function followDeviceTilt(onTilt, signal) {
+  const Orientation = globalThis.DeviceOrientationEvent
+  if (!Orientation || typeof Orientation.requestPermission === 'function') return
+
+  let rest = null
+  let frame = 0
+  let latest = [0, 0]
+  addEventListener(
+    'deviceorientation',
+    ({ beta, gamma }) => {
+      // Desktops with no sensor fire one event with nulls.
+      if (beta === null || gamma === null) return
+      // Tilt along the screen's own axes, whichever way it is turned.
+      const angle = screen.orientation?.angle ?? 0
+      const [x, y] =
+        angle === 90 ? [beta, -gamma]
+        : angle === 180 ? [-gamma, -beta]
+        : angle === 270 ? [-beta, gamma]
+        : [gamma, beta]
+      // The first reading is how the visitor holds it: that is the rest pose.
+      rest ??= [x, y]
+      rest = [rest[0] + (x - rest[0]) * GYRO_RECENTER, rest[1] + (y - rest[1]) * GYRO_RECENTER]
+      const clamp = (value) => Math.max(-1, Math.min(1, value / GYRO_RANGE))
+      latest = [clamp(x - rest[0]), clamp(y - rest[1])]
+      // At most once a frame; the CSS transition smooths the rest.
+      frame ||= requestAnimationFrame(() => {
+        frame = 0
+        onTilt(...latest)
+      })
+    },
+    { signal },
+  )
+  signal.addEventListener('abort', () => cancelAnimationFrame(frame))
+}
 
 /** The time as a phone status bar shows it: locale hour cycle, no AM/PM. */
 function clock(locale) {
@@ -241,7 +284,9 @@ export class TiltPhone extends Base {
 
     dragToScroll(content, signal)
 
-    // Mouse only, and off when the visitor asked for reduced motion.
+    // A mouse tilts it, or a touch device's own tilt, never both. Off when the
+    // visitor asked for reduced motion.
+    const calm = matchMedia('(prefers-reduced-motion: no-preference)')
     const canTilt = matchMedia(
       '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
     )
@@ -254,6 +299,10 @@ export class TiltPhone extends Base {
       { passive: true, signal },
     )
     canTilt.addEventListener('change', () => this.#tilt(0, 0), { signal })
+    followDeviceTilt((x, y) => {
+      if (calm.matches && !canTilt.matches) this.#tilt(x, y)
+    }, signal)
+    calm.addEventListener('change', () => this.#tilt(0, 0), { signal })
 
     signal.addEventListener('abort', () => {
       clearInterval(timer)
