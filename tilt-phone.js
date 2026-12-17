@@ -129,9 +129,12 @@ const TEMPLATE = `
 
   /* One soft diagonal band with a crisp lower edge, over a faint shade. The
      shade is what lets the light band read on a white screen. */
+  /* Over the status bar too, or an opaque bar would read lighter than the
+     screen it matches. */
   .glare {
     position: absolute;
     inset: 0;
+    z-index: 2;
     pointer-events: none;
     opacity: var(--phone-glare, 1);
     transition: background-position 300ms ease-out;
