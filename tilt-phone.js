@@ -101,7 +101,6 @@ const TEMPLATE = `
     color: var(--_auto-color, var(--phone-status-color, var(--_ink)));
     font: 600 calc(11 * var(--u)) / 1 system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
-    transition: background-color 200ms ease-out, color 200ms ease-out;
   }
   .status::before {
     content: "";
@@ -146,7 +145,7 @@ const TEMPLATE = `
     background-position: calc(50% + var(--_x, 0) * 22%) 0, 0 0;
   }
   @media (prefers-reduced-motion: reduce) {
-    .tilt, .glare, .status { transition: none; }
+    .tilt, .glare { transition: none; }
   }
 </style>
 <div class="tilt body" aria-hidden="true">${layers}<i class="side-button"></i><i class="bezel"></i></div>
@@ -439,14 +438,8 @@ export class TiltPhone extends Base {
     this.#painter ??= painter(view)
     const color = this.#topColor(view, this.#painter)
     status.style.setProperty('--_auto-background', color?.css ?? 'var(--_screen)')
-    // From the color the bar is headed to, not the one it shows mid-fade, so
-    // a color set by hand also gets a readable clock.
-    const style = view.getComputedStyle(status)
-    const target =
-      style.getPropertyValue('--phone-status-background').trim() ||
-      color?.css ||
-      style.getPropertyValue('--_screen').trim()
-    const [red, green, blue] = channels(this.#painter, target) ?? color?.rgb ?? []
+    // Read back from the bar, so a color set by hand also gets a readable clock.
+    const [red, green, blue] = channels(this.#painter, view.getComputedStyle(status).backgroundColor) ?? color?.rgb ?? []
     if (red !== undefined && 0.299 * red + 0.587 * green + 0.114 * blue < DARK) {
       status.style.setProperty('--_auto-color', 'white')
     }
@@ -454,39 +447,31 @@ export class TiltPhone extends Base {
 
   /** What paints the top of the content, wherever it is scrolled: the image or
    *  the opaque background found deepest along the elements that start there.
-   *  Null to keep the screen's own color. Positions come from layout, so the
-   *  tilt and an entrance animation, such as a scale, do not move them. */
+   *  Null to keep the screen's own color. */
   #topColor(view, context) {
     const content = this.shadowRoot.querySelector('.content')
-    const screen = this.shadowRoot.querySelector('.screen')
-    // Where the content starts, in the same space as the slotted elements'
-    // offsets: from the phone's own box.
-    let edge = screen.offsetTop + content.offsetTop + parseFloat(view.getComputedStyle(content).paddingTop || '0')
+    const box = content.getBoundingClientRect()
+    // Lengths on screen per CSS pixel, as the tilt shrinks the phone a little.
+    const scale = box.height / content.offsetHeight || 1
+    let edge = box.top + parseFloat(view.getComputedStyle(content).paddingTop || '0') * scale
     let found = null
     let candidates = [...this.children]
     for (let depth = 0; depth < 16 && candidates.length; depth++) {
       let top = null
       for (const node of candidates.slice(0, 32)) {
-        if (!node.offsetHeight || !node.offsetWidth || view.getComputedStyle(node).visibility === 'hidden') continue
-        const y = this.#layoutTop(node)
-        if (!top || y < top.y) top = { node, y }
+        const rect = node.getBoundingClientRect()
+        if (!rect.width || !rect.height || view.getComputedStyle(node).visibility === 'hidden') continue
+        if (!top || rect.top < top.rect.top) top = { node, rect }
       }
-      if (!top || top.y - edge > TOP_SLACK) break
+      if (!top || (top.rect.top - edge) / scale > TOP_SLACK) break
       if (top.node.localName === 'img') return imageTopColor(context, top.node)
       const css = view.getComputedStyle(top.node).backgroundColor
       const rgba = channels(context, css)
       if (rgba ? rgba[3] === 255 : !/transparent|,\s*0\)$/.test(css)) found = { css, rgb: rgba?.slice(0, 3) }
-      edge = top.y
+      edge = top.rect.top
       candidates = [...top.node.children]
     }
     return found
-  }
-
-  /** An element's top from the phone's box, before any transform. */
-  #layoutTop(node) {
-    let y = 0
-    for (let at = node; at && at !== this; at = at.offsetParent) y += at.offsetTop
-    return y
   }
 
   /** x and y go from -1 to 1 across the window. */
