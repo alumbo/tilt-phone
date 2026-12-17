@@ -95,10 +95,10 @@ const TEMPLATE = `
     z-index: 1;
     display: flex;
     align-items: center;
-    background: var(--phone-status-background, transparent);
+    background: var(--phone-status-background, var(--_auto-background, transparent));
     height: calc(48 * var(--u));
     padding: 0 calc(22 * var(--u)) calc(2 * var(--u));
-    color: var(--phone-status-color, var(--_ink));
+    color: var(--_auto-color, var(--phone-status-color, var(--_ink)));
     font: 600 calc(11 * var(--u)) / 1 system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
   }
@@ -158,6 +158,14 @@ const TEMPLATE = `
 </div>`
 
 const DRAG_THRESHOLD = 5
+// Within this many pixels of the edge above it, an element is at the top of
+// the screen.
+const TOP_SLACK = 3
+// Pixels this close on every channel are one color: image compression shifts a
+// flat color by a level or two.
+const COLOR_SLACK = 6
+// Below this luminance, from 0 to 255, the clock turns white.
+const DARK = 140
 
 // Test DOMs such as jsdom have no layout and no media queries: there the phone
 // renders and holds still instead of throwing.
@@ -205,6 +213,59 @@ function followDeviceTilt(view, onTilt, signal) {
     { signal },
   )
   signal.addEventListener('abort', () => view.cancelAnimationFrame(frame))
+}
+
+/** A 2D canvas to read colors with, or null where there is none (jsdom). */
+function painter(view) {
+  if (typeof view.CanvasRenderingContext2D !== 'function') return null
+  return view.document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+}
+
+/** The red, green, blue and alpha of any CSS color, or null with no canvas. */
+function channels(context, color) {
+  if (!context) return null
+  context.canvas.width = context.canvas.height = 1
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  return [...context.getImageData(0, 0, 1, 1).data]
+}
+
+/** The color covering more than half of the image's top row, or null: a
+ *  gradient, a photo, an image not loaded yet, or one from another site
+ *  served without CORS. */
+function imageTopColor(context, img) {
+  if (!context || !img.complete || !img.naturalWidth) return null
+  const width = Math.min(img.naturalWidth, 256)
+  // Two screen pixels below the edge, where captures often carry a fringe.
+  const row = Math.min(
+    img.naturalHeight - 1,
+    Math.round((2 * img.naturalWidth) / (img.clientWidth || img.naturalWidth)),
+  )
+  context.canvas.width = width
+  context.canvas.height = 1
+  context.imageSmoothingEnabled = false
+  let data
+  try {
+    context.drawImage(img, 0, row, img.naturalWidth, 1, 0, 0, width, 1)
+    data = context.getImageData(0, 0, width, 1).data
+  } catch {
+    return null
+  }
+  const groups = []
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue
+    const pixel = [data[i], data[i + 1], data[i + 2]]
+    const group = groups.find(({ color }) => color.every((value, k) => Math.abs(value - pixel[k]) <= COLOR_SLACK))
+    if (!group) groups.push({ color: pixel, count: 1, sum: [...pixel] })
+    else {
+      group.count++
+      pixel.forEach((value, k) => (group.sum[k] += value))
+    }
+  }
+  const main = groups.reduce((best, group) => (group.count > (best?.count ?? 0) ? group : best), null)
+  if (!main || main.count * 2 <= width) return null
+  const rgb = main.sum.map((value) => Math.round(value / main.count))
+  return { css: `rgb(${rgb.join(' ')})`, rgb }
 }
 
 /** The time as a phone status bar shows it: locale hour cycle, no AM/PM. */
@@ -265,8 +326,10 @@ function dragToScroll(node, signal) {
 const Base = globalThis.HTMLElement ?? class {}
 
 export class TiltPhone extends Base {
-  static observedAttributes = ['time', 'locale']
+  static observedAttributes = ['time', 'locale', 'status-bar']
   #connection
+  #painter
+  #paintFrame = 0
 
   constructor() {
     super()
@@ -286,6 +349,7 @@ export class TiltPhone extends Base {
 
     // Only a screen that overflows takes a tab stop and the grab cursor.
     const measure = () => {
+      this.#schedulePaint()
       const scrolls = content.scrollHeight > content.clientHeight + 1
       content.classList.toggle('scrolls', scrolls)
       if (scrolls) content.tabIndex = 0
@@ -303,6 +367,16 @@ export class TiltPhone extends Base {
     this.shadowRoot.querySelector('slot').addEventListener('slotchange', observe, { signal })
 
     dragToScroll(content, signal)
+
+    // With status-bar="auto", the bar follows what is at the top of the content:
+    // a new page, an image that loads, an entrance animation that ends.
+    const changes = view.MutationObserver
+      ? new view.MutationObserver(() => this.#schedulePaint())
+      : null
+    changes?.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'class', 'style'] })
+    for (const type of ['load', 'transitionend', 'animationend']) {
+      this.addEventListener(type, () => this.#schedulePaint(), { capture: true, signal })
+    }
 
     // A mouse tilts it, or a touch device's own tilt, never both. Off when the
     // visitor asked for reduced motion.
@@ -328,6 +402,9 @@ export class TiltPhone extends Base {
     signal.addEventListener('abort', () => {
       view.clearInterval(timer)
       resize?.disconnect()
+      changes?.disconnect()
+      view.cancelAnimationFrame?.(this.#paintFrame)
+      this.#paintFrame = 0
     })
   }
 
@@ -335,8 +412,66 @@ export class TiltPhone extends Base {
     this.#connection?.abort()
   }
 
-  attributeChangedCallback() {
-    this.#renderTime()
+  attributeChangedCallback(name) {
+    if (name === 'status-bar') this.#paintStatus()
+    else this.#renderTime()
+  }
+
+  #schedulePaint() {
+    if (this.#paintFrame || this.getAttribute('status-bar') !== 'auto') return
+    const view = this.ownerDocument.defaultView ?? globalThis
+    const later = view.requestAnimationFrame?.bind(view) ?? ((run) => view.setTimeout(run, 16))
+    this.#paintFrame = later(() => {
+      this.#paintFrame = 0
+      this.#paintStatus()
+    })
+  }
+
+  /** Gives the status bar the color at the top of the content, or the screen's
+   *  own when none can be read, and a white clock on a dark one. */
+  #paintStatus() {
+    const status = this.shadowRoot.querySelector('.status')
+    status.style.removeProperty('--_auto-background')
+    status.style.removeProperty('--_auto-color')
+    if (this.getAttribute('status-bar') !== 'auto') return
+    const view = this.ownerDocument.defaultView ?? globalThis
+    this.#painter ??= painter(view)
+    const color = this.#topColor(view, this.#painter)
+    status.style.setProperty('--_auto-background', color?.css ?? 'var(--_screen)')
+    // Read back from the bar, so a color set by hand also gets a readable clock.
+    const [red, green, blue] = channels(this.#painter, view.getComputedStyle(status).backgroundColor) ?? color?.rgb ?? []
+    if (red !== undefined && 0.299 * red + 0.587 * green + 0.114 * blue < DARK) {
+      status.style.setProperty('--_auto-color', 'white')
+    }
+  }
+
+  /** What paints the top of the content, wherever it is scrolled: the image or
+   *  the opaque background found deepest along the elements that start there.
+   *  Null to keep the screen's own color. */
+  #topColor(view, context) {
+    const content = this.shadowRoot.querySelector('.content')
+    const box = content.getBoundingClientRect()
+    // Lengths on screen per CSS pixel, as the tilt shrinks the phone a little.
+    const scale = box.height / content.offsetHeight || 1
+    let edge = box.top + parseFloat(view.getComputedStyle(content).paddingTop || '0') * scale
+    let found = null
+    let candidates = [...this.children]
+    for (let depth = 0; depth < 16 && candidates.length; depth++) {
+      let top = null
+      for (const node of candidates.slice(0, 32)) {
+        const rect = node.getBoundingClientRect()
+        if (!rect.width || !rect.height || view.getComputedStyle(node).visibility === 'hidden') continue
+        if (!top || rect.top < top.rect.top) top = { node, rect }
+      }
+      if (!top || (top.rect.top - edge) / scale > TOP_SLACK) break
+      if (top.node.localName === 'img') return imageTopColor(context, top.node)
+      const css = view.getComputedStyle(top.node).backgroundColor
+      const rgba = channels(context, css)
+      if (rgba ? rgba[3] === 255 : !/transparent|,\s*0\)$/.test(css)) found = { css, rgb: rgba?.slice(0, 3) }
+      edge = top.rect.top
+      candidates = [...top.node.children]
+    }
+    return found
   }
 
   /** x and y go from -1 to 1 across the window. */

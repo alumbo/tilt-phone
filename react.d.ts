@@ -14,6 +14,8 @@ declare module 'react' {
         time?: string
         /** Locale of the clock. Defaults to the page language. */
         locale?: string
+        /** "auto" gives the status bar the color at the top of the content, with a white clock on a dark one. */
+        'status-bar'?: 'auto'
         /** Removes the clock and the camera cutout: the content fills the screen. */
         'no-status-bar'?: boolean
       }

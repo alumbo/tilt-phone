@@ -17,6 +17,8 @@ test('mounts, updates and unmounts in jsdom', { timeout: 10_000 }, async () => {
   phone.innerHTML = '<p>Hello</p>'
   window.document.body.append(phone)
   phone.setAttribute('time', '9:41')
+  phone.setAttribute('status-bar', 'auto')
+  await new Promise((resolve) => setTimeout(resolve, 50))
   phone.remove()
 
   window.close()

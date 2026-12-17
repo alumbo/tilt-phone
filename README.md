@@ -96,7 +96,7 @@ Set these CSS properties on the element, or on any parent.
 | `--phone-metal` | `white` | Base color of the edge |
 | `--phone-screen` | `white` | Screen background |
 | `--phone-status-color` | `--phone-ink` | Clock color. Set it for a dark screen. |
-| `--phone-status-background` | `transparent` | Behind the clock. The content starts below it and scrolls under it, so give it a color to hide what passes there. |
+| `--phone-status-background` | `transparent` | Behind the clock. The content starts below it and scrolls under it, so give it a color to hide what passes there, or use `status-bar="auto"`. |
 | `--phone-glare` | `1` | Opacity of the reflection |
 | `--phone-shadow` | soft shadow | Any `box-shadow` value |
 
@@ -104,7 +104,17 @@ Set these CSS properties on the element, or on any parent.
 | --- | --- | --- |
 | `time` | visitor's clock | Fixed time, such as `9:41`. `time=""` shows none. |
 | `locale` | page language, else the browser's | Locale of the clock: `20:12` in French, `8:12` in US English |
+| `status-bar` | off | `auto` gives the bar the color at the top of the content, and a white clock on a dark one. See below. |
 | `no-status-bar` | off | Removes the clock and the camera cutout: the content fills the screen |
+
+### Status bar color
+
+With `status-bar="auto"`, the bar takes the color of what sits at the top of the content, so a page scrolls under it unseen, like on a real phone:
+
+- **An image** (a screenshot of your app): the color covering more than half of its top row, read a couple of pixels below the edge.
+- **HTML**: the background color of the elements that start at the top, the deepest opaque one.
+
+It is read again when the content changes, an image loads or an animation ends, never while scrolling, so the bar does not flicker as cards pass under it. When nothing can be read, the bar takes `--phone-screen`: a gradient, a photo, a CSS `background-image`, or an image from another site served without CORS. A `--phone-status-background` set by hand always wins, and still gets a white clock when it is dark.
 
 ## Good to know
 
