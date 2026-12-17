@@ -87,11 +87,15 @@ const TEMPLATE = `
     border-radius: calc(36 * var(--u));
     background: var(--_screen);
   }
+  /* Laid over the screen, like a real phone's: the content starts below it,
+     then scrolls under it. */
   .status {
-    position: relative;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
     display: flex;
-    flex: none;
     align-items: center;
+    background: var(--phone-status-background, transparent);
     height: calc(48 * var(--u));
     padding: 0 calc(22 * var(--u)) calc(2 * var(--u));
     color: var(--phone-status-color, var(--_ink));
@@ -109,9 +113,11 @@ const TEMPLATE = `
     background: #000;
   }
   :host([no-status-bar]) .status { display: none; }
+  :host([no-status-bar]) .content { padding-top: 0; }
   .content {
     flex: 1;
     min-height: 0;
+    padding-top: calc(48 * var(--u));
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;

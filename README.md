@@ -96,6 +96,7 @@ Set these CSS properties on the element, or on any parent.
 | `--phone-metal` | `white` | Base color of the edge |
 | `--phone-screen` | `white` | Screen background |
 | `--phone-status-color` | `--phone-ink` | Clock color. Set it for a dark screen. |
+| `--phone-status-background` | `transparent` | Behind the clock. The content starts below it and scrolls under it, so give it a color to hide what passes there. |
 | `--phone-glare` | `1` | Opacity of the reflection |
 | `--phone-shadow` | soft shadow | Any `box-shadow` value |
 
