@@ -114,7 +114,7 @@ With `status-bar="auto"`, the bar takes the color of what sits at the top of the
 - **An image** (a screenshot of your app): the color covering more than half of its top row, read a couple of pixels below the edge.
 - **HTML**: the background color of the elements that start at the top, the deepest opaque one.
 
-It is read again when the content changes, an image loads or an animation ends, never while scrolling, so the bar does not flicker as cards pass under it. When nothing can be read, the bar takes `--phone-screen`: a gradient, a photo, a CSS `background-image`, or an image from another site served without CORS. A `--phone-status-background` set by hand always wins, and still gets a white clock when it is dark.
+It is read again when the content changes, an image loads or an animation ends, never while scrolling, so the bar does not flicker as cards pass under it. Positions come from layout, so an entrance animation on the new page does not delay it, and the bar fades to its new color in 200ms. When nothing can be read, the bar takes `--phone-screen`: a gradient, a photo, a CSS `background-image`, or an image from another site served without CORS. A `--phone-status-background` set by hand always wins, and still gets a white clock when it is dark.
 
 ## Good to know
 
